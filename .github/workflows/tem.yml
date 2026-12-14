@@ -1,0 +1,24 @@
+# Rebuild /tem and /tem/talos from cab-ucf/tem_sim when its main has moved. Actions > tem > Run, or nightly.
+name: tem
+on:
+  workflow_dispatch:
+  schedule: [{ cron: '17 6 * * *' }]
+permissions: { contents: write }
+concurrency: { group: tem }
+
+jobs:
+  tem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { repository: cab-ucf/tem_sim, path: src, persist-credentials: false }
+      - run: |
+          sha=$(git -C src rev-parse HEAD)
+          [ "$(cat tem/rev 2>/dev/null)" = "$sha" ] && exit
+          docker build -f src/Containerfile -o . src
+          echo "$sha" > tem/rev
+          git add tem
+          git -c user.name=tem_sim -c user.email=tem_sim@users.noreply.github.com \
+            commit -qm "tem pages from tem_sim ${sha::7}"
+          git push
